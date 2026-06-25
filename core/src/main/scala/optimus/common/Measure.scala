@@ -4,7 +4,8 @@ import com.typesafe.scalalogging.LazyLogging
 
 object Measure extends LazyLogging {
 
-  private def ms2Text(milliseconds: Long): String = {
+  private def ms2Text(nanoseconds: Long): String = {
+    val milliseconds = nanoseconds / 1000000
     val time = milliseconds / 1000
     val seconds = time % 60
     val minutes = (time % 3600) / 60
@@ -15,10 +16,10 @@ object Measure extends LazyLogging {
   /**
    * Calculates the time passed from a given starting value.
    *
-   * @param start starting time in milliseconds
+   * @param start starting time in nanoseconds
    * @return the total time passed in seconds
    */
-  def measureTime(start: Long): String = ms2Text(System.currentTimeMillis - start)
+  def measureTime(start: Long): String = ms2Text(System.nanoTime - start)
 
   /**
    * Measure the time passed for a given process to run.
@@ -30,7 +31,7 @@ object Measure extends LazyLogging {
    * @return the result of the process
    */
   def measureTime[T](msg: String)(process: => T): T = {
-    val start = System.currentTimeMillis
+    val start = System.nanoTime
     val result = process
     logger.info(s"$msg ${measureTime(start)}")
     result
@@ -46,22 +47,22 @@ object Measure extends LazyLogging {
    *         passed in milliseconds
    */
   def measureTime[T](process: => T): (T, Long) = {
-    val start = System.currentTimeMillis
-    (process, System.currentTimeMillis - start)
+    val start = System.nanoTime
+    (process, System.nanoTime - start)
   }
 
   /**
    * Measurements of time of relevant processes in
-   * milliseconds.
+   * nanoseconds.
    *
    * @param variables the time to create all variables
-   *                  in ms
+   *                  in ns
    * @param objectiveFunction the time to create the
-   *                          objective function in ms
+   *                          objective function in ns
    * @param constraints the time to create constraints
-   *                    in ms
+   *                    in ns
    * @param solution the time to find a solution for
-   *                 the optimization problem in ms
+   *                 the optimization problem in ns
    */
   final case class TimeMeasurements(
     variables: Long,
