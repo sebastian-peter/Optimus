@@ -54,5 +54,5 @@ lazy val mosek =
       logger.warn {
         "Building in the absence of support for the Mosek solver [ 'mosek.jar' not found in 'lib' directory ]."
       }
-      Seq(name := "optimus-solver-mosek", publish := {}, publishLocal := {})
+      Seq(name := "optimus-solver-mosek", publish := {}, publishLocal := {}, publishM2 := {})
     }
