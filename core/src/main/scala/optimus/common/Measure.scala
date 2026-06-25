@@ -49,4 +49,28 @@ object Measure extends LazyLogging {
     val start = System.currentTimeMillis
     (process, System.currentTimeMillis - start)
   }
+
+  /**
+   * Measurements of time of relevant processes in
+   * milliseconds.
+   *
+   * @param variables the time to create all variables
+   *                  in ms
+   * @param objectiveFunction the time to create the
+   *                          objective function in ms
+   * @param constraints the time to create constraints
+   *                    in ms
+   * @param solution the time to find a solution for
+   *                 the optimization problem in ms
+   */
+  final case class TimeMeasurements(
+    variables: Long,
+    objectiveFunction: Long,
+    constraints: Long,
+    solution: Long)
+
+  object TimeMeasurements {
+    def apply(): TimeMeasurements = TimeMeasurements(-1L, -1L, -1L, -1L)
+  }
+
 }

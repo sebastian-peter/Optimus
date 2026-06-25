@@ -24,6 +24,8 @@ case class MPModel(solverLib: SolverLib = SolverLib.oJSolver) extends StrictLogg
   protected var minimize = false
   protected var reOptimize = false
 
+  protected var timeMeasurements: TimeMeasurements = TimeMeasurements()
+
   protected lazy val solver: MPSolver = SolverFactory.instantiate(solverLib)
 
   protected def optimize(expression: Expression, minimize: Boolean): MPModel = {
@@ -101,10 +103,14 @@ case class MPModel(solverLib: SolverLib = SolverLib.oJSolver) extends StrictLogg
    */
   def start(timeLimit: Int = Int.MaxValue, preSolve: PreSolve = DISABLED): Boolean = {
 
+    var variableTime = 0L
+    var objectiveFunctionTime = 0L
+    var constraintsTime = 0L
+
     if (!reOptimize) {
       solver.buildModel(variables.size)
 
-      measureTime(s"Variables (${variables.length}) configured in:") {
+      variableTime = measureTime {
         for (x <- variables) {
           if (x.isUnbounded) solver.setDoubleUnbounded(x.index)
           else solver.setBounds(x.index, x.lowerBound, x.upperBound)
@@ -112,28 +118,35 @@ case class MPModel(solverLib: SolverLib = SolverLib.oJSolver) extends StrictLogg
           if (x.isBinary) solver.setBinary(x.index)
           else if (x.isInteger) solver.setInteger(x.index)
         }
-      }
+      }._2
 
-      measureTime("Objective function added in:") {
+      objectiveFunctionTime = measureTime {
         solver.setObjective(objective, minimize)
-      }
+      }._2
 
-      measureTime(s"Constraints (${constraints.length}) created in:") {
+      constraintsTime = measureTime {
         solver.addAllConstraints(constraints)
-      }
+      }._2
 
       reOptimize = true
     } else logger.info("Re-optimizing...")
 
     if (timeLimit < Int.MaxValue) solver.setTimeout(timeLimit)
 
-    val status = measureTime("Solution found in:") {
+    val (status, solutionTime) = measureTime {
       solver.solve(preSolve)
     }
 
     if ((status == SolutionStatus.OPTIMAL) || (status == SolutionStatus.SUBOPTIMAL)) variables.indices foreach { i =>
       solution(i) = solver.getVarValue(i)
     }
+
+    timeMeasurements = TimeMeasurements(
+      variableTime,
+      objectiveFunctionTime,
+      constraintsTime,
+      solutionTime
+    )
 
     logger.info(s"Solution status is $status.")
     (status == SolutionStatus.OPTIMAL) || (status == SolutionStatus.SUBOPTIMAL)
@@ -150,6 +163,9 @@ case class MPModel(solverLib: SolverLib = SolverLib.oJSolver) extends StrictLogg
 
   /** @return the status of the solution found for the model */
   def getStatus: SolutionStatus = solver.solutionStatus
+
+  /** @return the time measurements for last solver execution */
+  def getTimeMeasurements: TimeMeasurements = timeMeasurements
 
   /** Release the memory of the underlying solver. */
   def release(): Unit = solver.release()
